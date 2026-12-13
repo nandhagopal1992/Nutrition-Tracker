@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="docTitle">தினசரி ஊட்டச்சத்து கணிப்பான் | Daily Nutrition Tracker</title>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./vendor/tailwindcss-3.4.17.js" integrity="sha384-igm5BeiBt36UU4gqwWS7imYmelpTsZlQ45FZf+XBn9MuJbn4nQr7yx1yFydocC/K"></script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Mukta+Malar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.91.0/dist/umd/lucide.min.js" integrity="sha384-irLN+wg5WEOaCs8zOyygOwtmIgLKGCUXtpgUPl16i0Uvf4sqMZEAAXQKPC5fYlj6" crossorigin="anonymous"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Mukta Malar', sans-serif;
@@ -2538,13 +2538,24 @@
         function loadFirebaseSdk() {
             if (firebaseSdkPromise) return firebaseSdkPromise;
             const scripts = [
-                'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
-                'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
-                'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
+                {
+                    src: 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+                    integrity: 'sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1'
+                },
+                {
+                    src: 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+                    integrity: 'sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj'
+                },
+                {
+                    src: 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js',
+                    integrity: 'sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3'
+                }
             ];
-            firebaseSdkPromise = scripts.reduce((chain, src) => chain.then(() => new Promise((resolve, reject) => {
+            firebaseSdkPromise = scripts.reduce((chain, { src, integrity }) => chain.then(() => new Promise((resolve, reject) => {
                 const script = document.createElement('script');
                 script.src = src;
+                script.integrity = integrity;
+                script.crossOrigin = 'anonymous';
                 script.onload = resolve;
                 script.onerror = () => reject(new Error('Firebase SDK could not be loaded'));
                 document.head.appendChild(script);
@@ -3333,31 +3344,63 @@
                         ? 'bg-indigo-50/80 border-indigo-400 ring-2 ring-indigo-500/20 shadow-sm' 
                         : 'bg-slate-50 border-slate-200 hover:border-indigo-200 hover:bg-slate-100/60'
                 }`;
-                card.onclick = event => {
+                card.addEventListener('click', event => {
                     if (event.target.closest('button, select')) return;
                     selectActiveProfile(prof.id);
-                };
+                });
 
-                card.innerHTML = `
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="font-bold text-xs sm:text-sm text-slate-800 truncate pr-2">${prof.name}</span>
-                        ${isActive ? '<span class="w-2 h-2 rounded-full bg-indigo-600"></span>' : ''}
-                    </div>
-                    <div class="text-[11px] text-slate-500 font-medium">
-                        <div>${prof.age} yrs • ${prof.weight} kg</div>
-                        <div class="capitalize text-indigo-600 text-[10px] font-semibold">${prof.category}</div>
-                    </div>
-                    <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex justify-end gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onclick="event.stopPropagation(); openEditProfileModal('${prof.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded">
-                            <i data-lucide="pencil" class="w-3 h-3"></i>
-                        </button>
-                        ${savedProfiles.length > 1 ? `
-                            <button onclick="event.stopPropagation(); deleteProfile('${prof.id}')" class="p-1 text-slate-400 hover:text-rose-600 rounded">
-                                <i data-lucide="trash" class="w-3 h-3"></i>
-                            </button>
-                        ` : ''}
-                    </div>
-                `;
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between mb-1';
+                const profileName = document.createElement('span');
+                profileName.className = 'font-bold text-xs sm:text-sm text-slate-800 truncate pr-2';
+                profileName.textContent = prof.name;
+                header.appendChild(profileName);
+                if (isActive) {
+                    const activeIndicator = document.createElement('span');
+                    activeIndicator.className = 'w-2 h-2 rounded-full bg-indigo-600';
+                    header.appendChild(activeIndicator);
+                }
+
+                const details = document.createElement('div');
+                details.className = 'text-[11px] text-slate-500 font-medium';
+                const ageAndWeight = document.createElement('div');
+                ageAndWeight.textContent = `${prof.age} yrs • ${prof.weight} kg`;
+                const category = document.createElement('div');
+                category.className = 'capitalize text-indigo-600 text-[10px] font-semibold';
+                category.textContent = prof.category;
+                details.append(ageAndWeight, category);
+
+                const actions = document.createElement('div');
+                actions.className = 'mt-2 pt-1.5 border-t border-slate-200/60 flex justify-end gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity';
+                const editButton = document.createElement('button');
+                editButton.type = 'button';
+                editButton.className = 'p-1 text-slate-400 hover:text-indigo-600 rounded';
+                const editIcon = document.createElement('i');
+                editIcon.setAttribute('data-lucide', 'pencil');
+                editIcon.className = 'w-3 h-3';
+                editButton.appendChild(editIcon);
+                editButton.addEventListener('click', event => {
+                    event.stopPropagation();
+                    openEditProfileModal(prof.id);
+                });
+                actions.appendChild(editButton);
+
+                if (savedProfiles.length > 1) {
+                    const deleteButton = document.createElement('button');
+                    deleteButton.type = 'button';
+                    deleteButton.className = 'p-1 text-slate-400 hover:text-rose-600 rounded';
+                    const deleteIcon = document.createElement('i');
+                    deleteIcon.setAttribute('data-lucide', 'trash');
+                    deleteIcon.className = 'w-3 h-3';
+                    deleteButton.appendChild(deleteIcon);
+                    deleteButton.addEventListener('click', event => {
+                        event.stopPropagation();
+                        deleteProfile(prof.id);
+                    });
+                    actions.appendChild(deleteButton);
+                }
+
+                card.append(header, details, actions);
 
                 const activityLabel = document.createElement('label');
                 activityLabel.className = 'mt-2 block';
@@ -3368,14 +3411,17 @@
                 activitySelect.className = 'w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
                 activitySelect.setAttribute('aria-label', `${dict.lblActivity}: ${prof.name}`);
                 activitySelect.disabled = Boolean(cloudUser && !cloudAccountReady);
-                activitySelect.innerHTML = Object.entries(dict.activities)
-                    .map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`)
-                    .join('');
+                Object.entries(dict.activities).forEach(([value, label]) => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = label;
+                    activitySelect.appendChild(option);
+                });
                 activitySelect.value = prof.activity || 'moderate';
                 activitySelect.addEventListener('click', event => event.stopPropagation());
                 activitySelect.addEventListener('change', () => updateProfileActivity(prof.id, activitySelect.value));
                 activityLabel.append(activityCaption, activitySelect);
-                card.insertBefore(activityLabel, card.lastElementChild);
+                card.appendChild(activityLabel);
                 container.appendChild(card);
             });
 
